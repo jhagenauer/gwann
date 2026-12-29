@@ -30,7 +30,7 @@ import utils.DataUtils;
 import utils.GWUtils;
 import utils.GWUtils.GWKernel;
 import utils.ListNormalizer;
-import utils.Normalizer.Transform;
+import utils.Transformation;
 
 public class GWANNUtils {
 	
@@ -48,7 +48,7 @@ public class GWANNUtils {
 			GWKernel kernel, 
 			double[] bw, 
 			boolean adaptive, double lambda,
-			Transform[] expTrans, Transform[] respTrans, 
+			Transformation[] expTrans, Transformation[] respTrans, 
 			double[][][] init_weights, 
 			int seed ) {
 		
@@ -90,10 +90,11 @@ public class GWANNUtils {
 		
 		y_train = broadcast1D(y_train,y_test.size());
 		y_test = broadcast1D(y_test,y_test.size());
-		
+			
 		ListNormalizer ln_x = new ListNormalizer( expTrans, x_train);
 		ln_x.normalize(x_test);
 		
+		assert respTrans.length == 0 || respTrans[0].idx == null || respTrans[0].idx.length == y_train.get(0).length;
 		ListNormalizer ln_y = new ListNormalizer( respTrans, y_train);										
 		ln_y.normalize(y_test);
 					
@@ -287,7 +288,7 @@ public class GWANNUtils {
 	public static List<List<Double>> getErrors_CV(
 			List<double[]> xArray, List<double[]> yArray, DoubleMatrix W, List<Entry<List<Integer>, List<Integer>>> innerCvList, 
 			GWKernel kernel, double[] bw, boolean adaptive, double[] eta, int batchSize, Optimizer opt, int[] nrHidden, int iterations, int patience, 
-			int threads, double lambda, Transform[] explTrans, Transform[] respTrans, double[][][] init_weights, int seed ) {
+			int threads, double lambda, Transformation[] explTrans, Transformation[] respTrans, double[][][] init_weights, int seed ) {
 		return getErrors_CV(xArray,yArray,W,innerCvList,kernel,bw,adaptive,eta,batchSize,opt,nrHidden,iterations,patience,threads,lambda, explTrans, respTrans, init_weights, seed, false);		
 	}
 	
@@ -298,7 +299,7 @@ public class GWANNUtils {
 			GWKernel kernel, double[] bw, boolean adaptive, 
 			double[] eta, int batchSize, Optimizer opt, int[] nrHidden, 
 			int iterations, int patience, 
-			int threads, double lambda, Transform[] explTrans, Transform[] respTrans, double[][][] init_weights, int seed, boolean fast_cv ) {
+			int threads, double lambda, Transformation[] explTrans, Transformation[] respTrans, double[][][] init_weights, int seed, boolean fast_cv ) {
 				
 		ExecutorService innerEs = Executors.newFixedThreadPool((int) threads);
 		List<Future<List<Double>>> futures = new ArrayList<Future<List<Double>>>();		
@@ -354,7 +355,7 @@ public class GWANNUtils {
 			GWKernel kernel, double[] bw, boolean adaptive, 
 			double[] eta, int batchSize, Optimizer opt, int[] nrHidden, 
 			int iterations, int patience, 
-			int threads, double lambda, Transform[] explTrans, Transform[] respTrans, List<double[][][]> init_weights, int seed, boolean fast_cv ) {
+			int threads, double lambda, Transformation[] explTrans, Transformation[] respTrans, List<double[][][]> init_weights, int seed, boolean fast_cv ) {
 				
 		ExecutorService innerEs = Executors.newFixedThreadPool((int) threads);
 		List<Future<List<Double>>> futures = new ArrayList<Future<List<Double>>>();		
@@ -410,7 +411,7 @@ public class GWANNUtils {
 	public static double[] getParamsWithGridSearch(int minRadius, int maxRadius, int steps,
 			List<double[]> xArray, List<double[]> yArray, DoubleMatrix W, List<Entry<List<Integer>, List<Integer>>> innerCvList, GWKernel kernel, 
 			boolean adaptive, double[] eta, int batchSize,	Optimizer opt,  
-			int[] nrHidden, int iterations, int patience, int threads, double lambda, Transform[] expTrans, Transform[] respTrans, double[][][] init_weights, int seed ) {
+			int[] nrHidden, int iterations, int patience, int threads, double lambda, Transformation[] expTrans, Transformation[] respTrans, double[][][] init_weights, int seed ) {
 		
 		if( !adaptive )
 			throw new RuntimeException("Not implemented yet");
@@ -432,7 +433,7 @@ public class GWANNUtils {
 	public static double[] getParamsWithGoldenSection(double minRadius, double maxRadius, 
 			List<double[]> samples, DoubleMatrix W, List<Entry<List<Integer>, List<Integer>>> innerCvList, int[] fa, int ta, GWKernel kernel, boolean adaptive, double[] eta, int batchSize, 
 			Optimizer opt,  
-			int[] nrHidden, int iterations, int patience, int threads, double a, Transform[] expTrans, Transform[] respTrans, double[][][] init_weights, int seed ) {
+			int[] nrHidden, int iterations, int patience, int threads, double a, Transformation[] expTrans, Transformation[] respTrans, double[][][] init_weights, int seed ) {
 		
 		List<double[]> xTrain = new ArrayList<>();
 		List<double[]> yTrain = new ArrayList<>();
@@ -447,7 +448,7 @@ public class GWANNUtils {
 	public static double[] getParamsWithGridSearch(int minRadius, int maxRadius, int steps, 
 			List<double[]> samples, DoubleMatrix W, List<Entry<List<Integer>, List<Integer>>> innerCvList, int[] fa, int ta, GWKernel kernel, boolean adaptive, double[] eta, int batchSize, 
 			Optimizer opt, 
-			int[] nrHidden, int iterations, int patience, int threads, double a, Transform[] expTrans, Transform[] respTrans, double[][][] init_weights, int seed ) {
+			int[] nrHidden, int iterations, int patience, int threads, double a, Transformation[] expTrans, Transformation[] respTrans, double[][][] init_weights, int seed ) {
 		
 		List<double[]> xTrain = new ArrayList<>();
 		List<double[]> yTrain = new ArrayList<>();
@@ -542,7 +543,7 @@ public class GWANNUtils {
 	// same behaviour as before, just built on goldenSection()
 	public static double[] getParamsWithGoldenSection(double minRadius, double maxRadius,
 			List<double[]> xArray, List<double[]> yArray, DoubleMatrix W, List<Entry<List<Integer>, List<Integer>>> cv_list,
-			GWKernel kernel, boolean adaptive, double[] eta, int batchSize, Optimizer opt, int[] nrHidden, int iterations, int patience, int threads, double lambda, Transform[] explTrans, Transform[] respTrans, double[][][] init_weights, int seed ) {
+			GWKernel kernel, boolean adaptive, double[] eta, int batchSize, Optimizer opt, int[] nrHidden, int iterations, int patience, int threads, double lambda, Transformation[] explTrans, Transformation[] respTrans, double[][][] init_weights, int seed ) {
 
 		double[] r = goldenSection( x -> NNetUtils.getErrorParameters(
 				getErrors_CV(xArray, yArray, W, cv_list, kernel, new double[] {x}, adaptive, eta, batchSize, opt, nrHidden, iterations, patience, threads, lambda, explTrans, respTrans, init_weights, seed, false),
@@ -555,7 +556,7 @@ public class GWANNUtils {
 	/** Golden section over the hidden-node bandwidth, bias bandwidth fixed. Returns cost, bandwidth hidden, bandwidth bias, iterations. */
 	public static double[] getParamsWithGoldenSection_bias_fixed(double minRadius, double maxRadius, double bias,
 			List<double[]> xArray, List<double[]> yArray, DoubleMatrix W, List<Entry<List<Integer>, List<Integer>>> cv_list,
-			GWKernel kernel, boolean adaptive, double[] eta, int batchSize, Optimizer opt, int[] nrHidden, int iterations, int patience, int threads, double lambda, Transform[] explTrans, Transform[] respTrans, double[][][] init_weights, int seed ) {
+			GWKernel kernel, boolean adaptive, double[] eta, int batchSize, Optimizer opt, int[] nrHidden, int iterations, int patience, int threads, double lambda, Transformation[] explTrans, Transformation[] respTrans, double[][][] init_weights, int seed ) {
 
 		final int nrLast = nrHidden[nrHidden.length - 1];
 		final double epsX = adaptive ? 1.0 : 1e-04;
@@ -581,7 +582,7 @@ public class GWANNUtils {
 	 */
 	public static double[] getParamsWithGoldenSection2(double minRadius, double maxRadius,
 			List<double[]> xArray, List<double[]> yArray, DoubleMatrix W, List<Entry<List<Integer>, List<Integer>>> cv_list,
-			GWKernel kernel, boolean adaptive, double[] eta, int batchSize, Optimizer opt, int[] nrHidden, int iterations, int patience, int threads, double lambda, Transform[] explTrans, Transform[] respTrans, double[][][] init_weights, int seed ) {
+			GWKernel kernel, boolean adaptive, double[] eta, int batchSize, Optimizer opt, int[] nrHidden, int iterations, int patience, int threads, double lambda, Transformation[] explTrans, Transformation[] respTrans, double[][][] init_weights, int seed ) {
 
 		final int nrLast = nrHidden[nrHidden.length - 1];
 		final double epsX = adaptive ? 1.0 : 1e-04; // adaptive bandwidths are integers, no need to go below 1

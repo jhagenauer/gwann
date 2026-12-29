@@ -5,7 +5,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Random;
 
@@ -44,11 +47,6 @@ public class SupervisedUtils {
 		return getKFoldCVList(numFolds, numRepeats, samplesIdx, r);
 	}
 
-	public static List<Entry<List<Integer>, List<Integer>>> getKFoldCVList(int numFolds, int numRepeats,
-			List<Integer> samplesIdx) {
-		return getKFoldCVList(numFolds, numRepeats, samplesIdx, new Random());
-	}
-
 	public static <T> List<Entry<List<T>, List<T>>> getKFoldCVList(int numFolds, int numRepeats, List<T> samples, Random r) {
 		List<Entry<List<T>, List<T>>> cvList = new ArrayList<Entry<List<T>, List<T>>>();
 		for (int repeat = 0; repeat < numRepeats; repeat++) {
@@ -74,6 +72,54 @@ public class SupervisedUtils {
 		}
 		return cvList;
 	}
+		
+	public static <T> List<Entry<List<T>, List<T>>> getKFoldCVList(int numFolds, int numRepeats, List<T> samples, List<String> ids, Random r) {
+		if (ids.size() != samples.size())
+			throw new IllegalArgumentException("ids and samples must have the same length");
+
+		// samples with the same id form one group; a group is never split
+		Map<String, List<T>> byId = new LinkedHashMap<>();
+		for (int i = 0; i < samples.size(); i++)
+			byId.computeIfAbsent(ids.get(i), k -> new ArrayList<>()).add(samples.get(i));
+		if (byId.size() < numFolds)
+			throw new IllegalArgumentException("fewer groups than folds");
+
+		List<Entry<List<T>, List<T>>> cvList = new ArrayList<Entry<List<T>, List<T>>>();
+		for (int repeat = 0; repeat < numRepeats; repeat++) {
+
+			// random order, then largest groups first (the sort is stable, so equal sizes stay random)
+			List<List<T>> groups = new ArrayList<>(byId.values());
+			Collections.shuffle(groups, r);
+			groups.sort((a, b) -> Integer.compare(b.size(), a.size()));
+
+			// every group goes into the fold that is currently the smallest
+			List<List<T>> folds = new ArrayList<>();
+			for (int f = 0; f < numFolds; f++)
+				folds.add(new ArrayList<T>());
+			for (List<T> g : groups) {
+				List<T> smallest = folds.get(0);
+				for (List<T> fold : folds)
+					if (fold.size() < smallest.size())
+						smallest = fold;
+				smallest.addAll(g);
+			}
+			Collections.shuffle(folds, r); // random fold order, so fold 1 is not always the one with the largest group
+
+			for (int f = 0; f < numFolds; f++) {
+				List<T> val = folds.get(f);
+				List<T> train = new ArrayList<T>();
+				for (int g = 0; g < numFolds; g++)
+					if (g != f)
+						train.addAll(folds.get(g));
+				Collections.shuffle(val, r);
+				Collections.shuffle(train, r);
+
+				assert Collections.disjoint(new HashSet<T>(val), new HashSet<T>(train));
+				cvList.add(new AbstractMap.SimpleEntry<List<T>, List<T>>(train, val));
+			}
+		}
+		return cvList;
+	}
 	
 	public static <T> List<Entry<List<T>, List<T>>> getLOOCVList(List<T> samples) {
 	    List<Entry<List<T>, List<T>>> cvList = new ArrayList<>();
@@ -86,16 +132,7 @@ public class SupervisedUtils {
 	    return cvList;
 	}
 
-	@Deprecated
-	public static List<Entry<List<Integer>, List<Integer>>> getCVList(int numTrainSamples, int numRepeats, int numSamples, Random r) {
-		List<Integer> samplesIdx = new ArrayList<>();
-		for (int i = 0; i < numSamples; i++)
-			samplesIdx.add(i);
-		return getCVList(numTrainSamples, numRepeats, samplesIdx, r);
-	}
-
-	public static <T> List<Entry<List<T>, List<T>>> getCVList(int numTrainSamples, int numRepeats, List<T> samples,
-			Random r) {
+	public static <T> List<Entry<List<T>, List<T>>> getCVList(int numTrainSamples, int numRepeats, List<T> samples,	Random r) {
 		List<Entry<List<T>, List<T>>> cvList = new ArrayList<Entry<List<T>, List<T>>>();
 		for (int repeat = 0; repeat < numRepeats; repeat++) {
 			List<T> train = new ArrayList<>(samples);

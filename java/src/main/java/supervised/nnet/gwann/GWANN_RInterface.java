@@ -18,7 +18,8 @@ import supervised.nnet.ReturnObject;
 import supervised.nnet.Return_R;
 import utils.GWUtils.GWKernel;
 import utils.ListNormalizer;
-import utils.Normalizer.Transform;
+import utils.Transformation;
+import utils.Transformation.Transform;
 
 public class GWANN_RInterface {
 		
@@ -74,9 +75,6 @@ public class GWANN_RInterface {
 		final int steps = (int)steps_ < 0 ? 10 : (int)steps_;
 		int cv_folds = (int)cv_folds_, cv_repeats = (int)cv_repeats_, permutations = (int)permutations_, iterations = (int)iterations_;
 		double[] eta = new double[] { eta_, eta_};
-		
-		Transform[] respTrans = norm ? new Transform[] {Transform.zScore} : new Transform[] {};
-		Transform[] explTrans = norm ? new Transform[] {Transform.zScore} : new Transform[] {};
 				
 		DoubleMatrix W = new DoubleMatrix(W_train);
 		List<Entry<List<Integer>, List<Integer>>> innerCvList = SupervisedUtils.getKFoldCVList( (int)cv_folds, (int)cv_repeats, xArray_train.length, new Random(seed));
@@ -107,7 +105,10 @@ public class GWANN_RInterface {
 		
 		double bestValError = Double.POSITIVE_INFINITY;
 		double lambda = 0.0;
-						
+		
+		Transformation[] respTrans = norm ? new Transformation[] {new Transformation(Transform.zScore)} : new Transformation[] {};
+		Transformation[] explTrans = norm ? new Transformation[] {new Transformation(Transform.zScore)} : new Transformation[] {};
+								
 		if( bw_ > 0 && iterations > 0 ) { // bw and its are given
 			System.out.println("Iterations and bandwidth given. cv_max_iterations and cv_patience are ignored.");
 			List<List<Double>> errors = GWANNUtils.getErrors_CV(xTrain_list, yTrain_list, W, innerCvList, kernel, new double[] {bw_}, adaptive, eta, (int)batch_size, opt, new int[] {(int)nr_hidden}, (int)iterations, Integer.MAX_VALUE, (int)threads, lambda, explTrans, respTrans, (double[][][])null, seed, fast_cv );
@@ -129,8 +130,10 @@ public class GWANN_RInterface {
 			System.out.println("Golden section search...");
 			double[] m = GWANNUtils.getParamsWithGoldenSection(min, max, xTrain_list, yTrain_list, W, innerCvList, kernel, adaptive, eta, (int)batch_size, opt, new int[] {(int)nr_hidden}, (int)cv_max_iterations, (int)cv_patience, (int)threads, lambda, explTrans, respTrans, null, seed);
 						
+			double f = getTrainFraction(innerCvList, xTrain_list.size() );
+			bestValBw = cvBandwidthToFull( m[1], f, adaptive);
+			
 			bestValError = m[0];
-			bestValBw = m[1];
 			best_its = (int)m[2]+1;
 		} else if( iterations < 0 ){ // determine best bw using grid search or local search routine 			
 			System.out.println("Grid search...");
@@ -154,9 +157,12 @@ public class GWANN_RInterface {
 				
 				double[] mm = NNetUtils.getErrorParameters(errors,error_param.argmin_mean);
 				if (mm[0] < bestValError) {
+					
+					double f = getTrainFraction(innerCvList, xTrain_list.size() );
+					bestValBw = cvBandwidthToFull( bw, f, adaptive);
+					
 					bestValError = mm[0];
 					best_its = (int)mm[1]+1;
-					bestValBw = bw;
 				}
 				System.out.println(bw+" "+Arrays.toString(mm)+","+max_it);
 			}			
@@ -300,7 +306,18 @@ public class GWANN_RInterface {
 					1, // threads
 					0 // seed
 					); 
-		}
-		
+		}	
+	}
+	
+	public static double getTrainFraction( List<Entry<List<Integer>, List<Integer>>> cvList, int n ) {
+		double s = 0;
+		for( Entry<List<Integer>, List<Integer>> e : cvList )
+			s += e.getKey().size();
+		return s / ( (double)cvList.size() * n );
+	}
+
+	/** CV-selected bandwidth -> bandwidth for the full data: an adaptive bandwidth (number of neighbours) is divided by the training fraction and rounded, a fixed (distance) bandwidth stays as it is. */
+	public static double cvBandwidthToFull( double bw, double trainFraction, boolean adaptive ) {
+		return adaptive ? Math.rint( bw / trainFraction ) : bw;
 	}
 }

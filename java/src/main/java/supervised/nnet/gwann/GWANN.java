@@ -78,7 +78,7 @@ public class GWANN extends NNet {
 			for (int l = ll; l > 0; l--) {	
 				
 				for (int i = 0; i < layer[l].length; i++) { 	
-					
+										
 					double error_signal = 0;				
 					if( l == ll ) {
 						error_signal = (out[l][i] - y[i]) * sw[i];

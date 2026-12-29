@@ -11,7 +11,8 @@ import supervised.SupervisedUtils;
 import supervised.nnet.NNet.Optimizer;
 import supervised.nnet.NNetUtils.error_param;
 import utils.ListNormalizer;
-import utils.Normalizer.Transform;
+import utils.Transformation;
+import utils.Transformation.Transform;
 
 public class NNet_RInterface {
 		
@@ -47,8 +48,8 @@ public class NNet_RInterface {
 		int cv_folds = (int)cv_folds_, cv_repeats = (int)cv_repeats_, permutations = (int)permutations_, iterations = (int)iterations_;
 		double[] eta = new double[] { eta_, eta_};
 		
-		Transform[] respTrans = norm ? new Transform[] {Transform.zScore} : new Transform[] {};
-		Transform[] explTrans = norm ? new Transform[] {Transform.zScore} : new Transform[] {};
+		Transformation[] respTrans = norm ? new Transformation[] {new Transformation(Transform.zScore)} : new Transformation[] {};
+		Transformation[] explTrans = norm ? new Transformation[] {new Transformation(Transform.zScore)} : new Transformation[] {};
 				
 		List<Entry<List<Integer>, List<Integer>>> innerCvList = SupervisedUtils.getKFoldCVList( (int)cv_folds, (int)cv_repeats, xArray_train.length, new Random(seed) );
 		

@@ -25,7 +25,8 @@ import supervised.nnet.activation.ReLu;
 import supervised.nnet.activation.TanH;
 import utils.DataUtils;
 import utils.ListNormalizer;
-import utils.Normalizer.Transform;
+import utils.Transformation;
+import utils.Transformation.Transform;
 
 public class NNetUtils {
 	
@@ -41,7 +42,9 @@ public class NNetUtils {
 	
 	public static Neuron_type hidden_neuron_type = Neuron_type.TanH;
 	
-	public static List<List<Double>> getErrors_CV(List<double[]> xArray, List<double[]> yArray, List<Entry<List<Integer>, List<Integer>>> innerCvList, double[] eta, int batchSize, NNet.Optimizer opt, double lambda, int[] nrHidden, int maxIt, int patience, int threads, Transform[] expTrans, Transform[] respTrans, int seed ) {
+	public static List<List<Double>> getErrors_CV(List<double[]> xArray, List<double[]> yArray, List<Entry<List<Integer>, List<Integer>>> innerCvList, double[] eta, int batchSize, NNet.Optimizer opt, double lambda, int[] nrHidden, int maxIt, int patience, int threads, 
+			Transformation[] expTrans, Transformation[] respTrans, 
+			int seed ) {
 		ExecutorService innerEs = Executors.newFixedThreadPool(threads);
 		List<Future<List<Double>>> futures = new ArrayList<Future<List<Double>>>();
 		
@@ -82,11 +85,11 @@ public class NNetUtils {
 			int[] nr_hidden, double[] eta, NNet.Optimizer opt, 
 			double lambda, int batchSize, 
 			int max_its, int patience, 
-			Transform[] expTrans, Transform[] respTrans, int seed
+			Transformation[] expTrans, Transformation[] respTrans, int seed
 			) {
 		Random r = new Random(seed);
 		
-		assert nr_hidden.length+1 == eta.length :nr_hidden.length+"<->"+eta.length;
+		assert nr_hidden.length+1 == eta.length : nr_hidden.length+"<->"+eta.length + " -> nr of layers does not match learning rates";
 			
 		List<double[]> x_train = xTrain_.stream().map(arr -> arr.clone()).toList();		
 		List<double[]> y_train = yTrain_.stream().map(arr -> arr.clone()).toList();	
